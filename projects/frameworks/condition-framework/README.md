@@ -1,326 +1,504 @@
+# Condition Framework
+
+## C4 Component Diagram
+
+```plantuml
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Component Diagram for Condition Framework
+
+Container(condition_fw, "Condition Framework", "Java Library", "Composable condition evaluation engine")
+
+Container_Boundary(condition_boundary, "Condition Modules") {
+    Component(core, "Condition Engine", "Core", "Evaluation logic")
+    Component(types, "Built-in Conditions", "impl", "Player, Inventory, Location checks")
+    Component(parser, "Serializer", "YAML/JSON", "Config parsing")
+    Component(debug, "Debug Tracer", "Utils", "Evaluation tracing")
+}
+
+System_Ext(accessor, "Accessor API", "Dependency")
+System_Ext(core_lib, "Core Lib", "Dependency")
+System_Ext(mod, "Standalone Mod", "Uses Conditions")
+
+Rel(condition_fw, accessor, "Uses")
+Rel(condition_fw, core_lib, "Uses")
+Rel(mod, condition_fw, "Uses")
+@enduml
+```
+
+## Specification
+
 # SF-03: Condition Framework
 
-> Composable condition evaluation library for Hytale modders. **ZERO Hytale imports.**
+> [!abstract] Product Overview
+> A generic, composable condition evaluation library for Hytale modders. Provides a fluent API for building complex conditional logic without boilerplate code.
 
----
-
-## 📋 Overview
+## Product Identity
 
 | Attribute | Value |
 |-----------|-------|
-| **Module ID** | `sf-condition-framework` |
+| **Mod ID** | `sf-condition-framework` |
 | **Maven Artifact** | `com.lordofthetales.framework:condition-framework` |
-| **License** | MIT |
+| **CurseForge Slug** | `hytale-condition-framework` |
+| **License** | MIT (free, open source) |
+| **Monetization** | Free (reputation builder) |
+| **Target Audience** | Mod developers |
 | **Dependencies** | SF-01 Accessor API, SF-02 Core Library |
-| **Java Version** | 25+ |
-
-### Value Proposition
-
-- **Composable**: Build complex conditions with AND/OR/NOT
-- **Serializable**: Save/load conditions from YAML/JSON
-- **Extensible**: Register custom condition types
-- **Debuggable**: Trace mode shows evaluation path
 
 ---
 
-## 🏗️ C4 Architecture
+## Value Proposition
 
-### C2: Container View
+### Problem Statement
+Every Hytale mod that needs conditional logic (shops, quests, spawners, gates, events) ends up writing custom if-then code. This leads to:
+- Duplicated logic across mods
+- Inconsistent condition evaluation
+- No serialization for config files
+- Hard to debug nested conditions
 
-```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                         SF-03: CONDITION FRAMEWORK                           │
-├──────────────────────────────────────────────────────────────────────────────┤
-│                                                                              │
-│  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │                         CORE INTERFACES                                │ │
-│  │                                                                        │ │
-│  │  ┌───────────────────────────────────────────────────────────────────┐│ │
-│  │  │ Condition<C extends ConditionContext>                             ││ │
-│  │  │                                                                   ││ │
-│  │  │ + evaluate(C context): boolean                                    ││ │
-│  │  │ + getDescription(): String                                        ││ │
-│  │  │ + getType(): String                                               ││ │
-│  │  │                                                                   ││ │
-│  │  │ + and(Condition<C>): Condition<C>   // Composition               ││ │
-│  │  │ + or(Condition<C>): Condition<C>                                  ││ │
-│  │  │ + not(): Condition<C>                                             ││ │
-│  │  │                                                                   ││ │
-│  │  │ + static always(): Condition<C>     // Factories                 ││ │
-│  │  │ + static never(): Condition<C>                                    ││ │
-│  │  │ + static all(List): Condition<C>                                  ││ │
-│  │  │ + static any(List): Condition<C>                                  ││ │
-│  │  └───────────────────────────────────────────────────────────────────┘│ │
-│  │                                                                        │ │
-│  │  ┌───────────────────────────────────────────────────────────────────┐│ │
-│  │  │ ConditionContext                                                  ││ │
-│  │  │                                                                   ││ │
-│  │  │ + getPlayerId(): UUID                                             ││ │
-│  │  │ + getAccessorProvider(): AccessorProvider                         ││ │
-│  │  │ + getParameter(String): Optional<Object>                          ││ │
-│  │  └───────────────────────────────────────────────────────────────────┘│ │
-│  └────────────────────────────────────────────────────────────────────────┘ │
-│                                                                              │
-│  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │                      COMPOSITE CONDITIONS                              │ │
-│  │                                                                        │ │
-│  │  AndCondition<C>  │  OrCondition<C>  │  NotCondition<C>              │ │
-│  │  AllCondition<C>  │  AnyCondition<C>                                  │ │
-│  └────────────────────────────────────────────────────────────────────────┘ │
-│                                                                              │
-│  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │                      BUILT-IN CONDITION TYPES                          │ │
-│  │                                                                        │ │
-│  │  PLAYER           │  INVENTORY        │  LOCATION                     │ │
-│  │  ────────────     │  ───────────      │  ──────────                   │ │
-│  │  HasLevel         │  HasItem          │  InZone                       │ │
-│  │  HasPermission    │  HasItemTag       │  InBiome                      │ │
-│  │  HasPlaytime      │  HasEmptySlots    │  NearLocation                 │ │
-│  │  IsInGroup        │  HasCurrency      │  InWorld                      │ │
-│  │                                                                        │ │
-│  │  TIME             │  STATE            │  RANDOM                       │ │
-│  │  ──────           │  ───────          │  ────────                     │ │
-│  │  TimeOfDay        │  HasFlag          │  Chance                       │ │
-│  │  DayOfWeek        │  HasVariable      │                               │ │
-│  │  DateRange        │  Cooldown         │                               │ │
-│  └────────────────────────────────────────────────────────────────────────┘ │
-│                                                                              │
-│  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │                      SERIALIZATION & DEBUG                             │ │
-│  │                                                                        │ │
-│  │  ConditionRegistry   │  ConditionParser    │  ConditionEvaluator      │ │
-│  │  (Type registration) │  (YAML/JSON parse)  │  (Debug/trace mode)      │ │
-│  └────────────────────────────────────────────────────────────────────────┘ │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
-```
+### Solution
+A standardized condition library that:
+- Provides 20+ built-in condition types
+- Supports AND/OR/NOT composition
+- Serializes to/from YAML/JSON
+- Offers debug mode with evaluation traces
+- Is fully type-safe with generics
 
 ---
 
-## 📦 Features
+## Feature Specification
 
-### Fluent Condition Building
+### CF-001: Core Condition Interface
 
 ```java
-// Simple condition
-Condition<PlayerContext> isHighLevel = new HasLevel(50);
-
-// Composed conditions
-Condition<PlayerContext> canAccessVIPShop = 
-    new HasPermission("shop.vip")
-        .or(new HasLevel(100))
-        .and(new InZone("main_city"));
-
-// Factory methods
-Condition<PlayerContext> questRequirements = Condition.all(List.of(
-    new HasLevel(30),
-    new HasItem("quest_token", 1),
-    new HasFlag("completed_tutorial")
-));
-```
-
-### YAML Configuration
-
-```yaml
-# quest-requirements.yml
-conditions:
-  can-start-quest:
-    type: all
-    conditions:
-      - type: has-level
-        min-level: 30
-      - type: has-item
-        item-id: "quest:token"
-        count: 1
-      - type: any
-        conditions:
-          - type: has-flag
-            flag: "completed_intro"
-          - type: has-permission
-            permission: "quest.skip_intro"
-```
-
-### Debug Trace Mode
-
-```java
-ConditionEvaluator evaluator = new ConditionEvaluator();
-evaluator.setDebugMode(true);
-
-ConditionResult result = evaluator.evaluate(condition, context);
-
-// Output trace:
-// [EVAL] AllCondition
-//   ├─ [PASS] HasLevel(30): player level 45 >= 30
-//   ├─ [FAIL] HasItem(quest_token, 1): has 0, needs 1
-//   └─ [SKIP] HasFlag: short-circuited (already failed)
-// [RESULT] FAIL - Missing quest_token
-```
-
-### Built-in Condition Types
-
-| Category | Condition | Description | Parameters |
-|----------|-----------|-------------|------------|
-| **Player** | `HasLevel` | Player meets minimum level | `minLevel: int` |
-| **Player** | `HasPermission` | Player has permission node | `permission: String` |
-| **Player** | `HasPlaytime` | Player has X hours played | `minHours: int` |
-| **Player** | `IsInGroup` | Player in permission group | `group: String` |
-| **Inventory** | `HasItem` | Has item in inventory | `itemId: String, count: int` |
-| **Inventory** | `HasItemTag` | Has item with tag | `tag: String, count: int` |
-| **Inventory** | `HasEmptySlots` | Has N empty slots | `slots: int` |
-| **Inventory** | `HasCurrency` | Has enough currency | `currency: String, amount: int` |
-| **Location** | `InZone` | Player in named zone | `zoneId: String` |
-| **Location** | `InBiome` | Player in biome type | `biome: String` |
-| **Location** | `NearLocation` | Within radius of point | `x,y,z: double, radius: double` |
-| **Location** | `InWorld` | Player in world/dimension | `world: String` |
-| **Time** | `TimeOfDay` | Game time in range | `start: int, end: int` |
-| **Time** | `DayOfWeek` | Real-world day | `days: List<DayOfWeek>` |
-| **Time** | `DateRange` | Real-world date range | `start: LocalDate, end: LocalDate` |
-| **State** | `HasFlag` | Player has boolean flag | `flag: String` |
-| **State** | `HasVariable` | Variable comparison | `var: String, op: CompareOp, value: Object` |
-| **State** | `Cooldown` | Cooldown has elapsed | `key: String, duration: Duration` |
-| **Random** | `Chance` | Random chance | `probability: double (0.0-1.0)` |
-
----
-
-## 📦 Package Structure
-
-```
-com.lordofthetales.framework.condition/
-├── Condition.java                   # Core condition interface
-├── ConditionContext.java            # Evaluation context interface
-├── PlayerConditionContext.java      # Default player context
-│
-├── composite/
-│   ├── AndCondition.java            # A AND B
-│   ├── OrCondition.java             # A OR B
-│   ├── NotCondition.java            # NOT A
-│   ├── AllCondition.java            # All of [A, B, C]
-│   └── AnyCondition.java            # Any of [A, B, C]
-│
-├── builtin/
-│   ├── player/
-│   │   ├── HasLevel.java
-│   │   ├── HasPermission.java
-│   │   ├── HasPlaytime.java
-│   │   └── IsInGroup.java
-│   │
-│   ├── inventory/
-│   │   ├── HasItem.java
-│   │   ├── HasItemTag.java
-│   │   ├── HasEmptySlots.java
-│   │   └── HasCurrency.java
-│   │
-│   ├── location/
-│   │   ├── InZone.java
-│   │   ├── InBiome.java
-│   │   ├── NearLocation.java
-│   │   └── InWorld.java
-│   │
-│   ├── time/
-│   │   ├── TimeOfDay.java
-│   │   ├── DayOfWeek.java
-│   │   └── DateRange.java
-│   │
-│   ├── state/
-│   │   ├── HasFlag.java
-│   │   ├── HasVariable.java
-│   │   └── Cooldown.java
-│   │
-│   └── random/
-│       └── Chance.java
-│
-├── registry/
-│   └── ConditionRegistry.java       # Type registration
-│
-├── parser/
-│   ├── ConditionParser.java         # Parse from config
-│   └── ConditionSerializer.java     # Serialize to config
-│
-└── eval/
-    ├── ConditionEvaluator.java      # Evaluation with debug
-    └── ConditionResult.java         # Evaluation result with trace
-```
-
----
-
-## 🔧 Usage
-
-### Maven Coordinates
-
-```xml
-<dependency>
-    <groupId>com.lordofthetales.framework</groupId>
-    <artifactId>condition-framework</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
-</dependency>
-```
-
-### Quick Start
-
-```bash
-just build
-just test
-just install
-```
-
----
-
-## ⚠️ Hytale Integration Notes
-
-The condition framework is **platform-agnostic**. It uses the Accessor API for all game queries:
-
-```java
-public class HasLevel implements Condition<PlayerContext> {
-    private final int minLevel;
+/**
+ * Base condition interface with composition support.
+ * @param <C> The context type for evaluation
+ */
+public interface Condition<C extends ConditionContext> {
     
-    @Override
-    public boolean evaluate(PlayerContext context) {
-        PlayerAccessor players = context.getAccessorProvider().getPlayerAccessor();
-        int level = players.getLevel(context.getPlayerId());
-        return level >= minLevel;
+    /**
+     * Evaluate this condition against a context.
+     * @param context The evaluation context
+     * @return true if condition is met
+     */
+    boolean evaluate(C context);
+    
+    /**
+     * Get human-readable description.
+     */
+    String getDescription();
+    
+    /**
+     * Get unique condition type identifier for serialization.
+     */
+    String getType();
+    
+    // ===== Composition Methods =====
+    
+    default Condition<C> and(Condition<C> other) {
+        return new AndCondition<>(this, other);
+    }
+    
+    default Condition<C> or(Condition<C> other) {
+        return new OrCondition<>(this, other);
+    }
+    
+    default Condition<C> not() {
+        return new NotCondition<>(this);
+    }
+    
+    // ===== Static Factories =====
+    
+    static <C extends ConditionContext> Condition<C> always() {
+        return ctx -> true;
+    }
+    
+    static <C extends ConditionContext> Condition<C> never() {
+        return ctx -> false;
+    }
+    
+    static <C extends ConditionContext> Condition<C> all(List<Condition<C>> conditions) {
+        return new AllCondition<>(conditions);
+    }
+    
+    static <C extends ConditionContext> Condition<C> any(List<Condition<C>> conditions) {
+        return new AnyCondition<>(conditions);
     }
 }
 ```
 
-The actual Hytale integration happens in the adapter layer:
-- `HasLevel` calls `PlayerAccessor.getLevel()`
-- `HytalePlayerAccessor` (in SA-01) implements this using Hytale ECS
+### CF-002: Built-in Condition Types
+
+| Category | Condition | Description | Parameters |
+|----------|-----------|-------------|------------|
+| **Player** | `HasLevel` | Player meets minimum level | `minLevel: int` |
+| **Player** | `HasPermission` | Player has permission node | `permission: string` |
+| **Player** | `HasPlaytime` | Player has X hours played | `minHours: int` |
+| **Player** | `IsInGroup` | Player in permission group | `group: string` |
+| **Inventory** | `HasItem` | Has item in inventory | `itemId: string, count: int` |
+| **Inventory** | `HasItemTag` | Has item with tag | `tag: string, count: int` |
+| **Inventory** | `HasEmptySlots` | Has N empty slots | `slots: int` |
+| **Inventory** | `HasCurrency` | Has enough currency | `currency: string, amount: int` |
+| **Location** | `InZone` | Player in named zone | `zoneId: string` |
+| **Location** | `InBiome` | Player in biome type | `biome: string` |
+| **Location** | `NearLocation` | Within radius of point | `x,y,z: int, radius: int` |
+| **Location** | `InWorld` | Player in world/dimension | `world: string` |
+| **Time** | `TimeOfDay` | Game time in range | `start: int, end: int` |
+| **Time** | `DayOfWeek` | Real-world day | `days: list` |
+| **Time** | `DateRange` | Real-world date range | `start: date, end: date` |
+| **State** | `HasFlag` | Player has boolean flag | `flag: string` |
+| **State** | `HasVariable` | Variable comparison | `var: string, op: enum, value: any` |
+| **State** | `Cooldown` | Cooldown has elapsed | `key: string, duration: duration` |
+| **Random** | `Chance` | Random chance | `probability: float` |
+| **Custom** | `Script` | Custom script evaluation | `script: string` |
+
+### CF-003: Condition Context
+
+```java
+/**
+ * Base context interface - extend for your mod's needs.
+ */
+public interface ConditionContext {
+    /**
+     * Get the player UUID being evaluated.
+     */
+    UUID getPlayerId();
+    
+    /**
+     * Get the current timestamp.
+     */
+    Instant getTimestamp();
+    
+    /**
+     * Get arbitrary data by key.
+     */
+    <T> Optional<T> getData(String key, Class<T> type);
+}
+
+/**
+ * Default player-focused context implementation.
+ */
+public class PlayerConditionContext implements ConditionContext {
+    private final UUID playerId;
+    private final Player player;
+    private final Map<String, Object> additionalData;
+    
+    // Player-specific accessors
+    public int getLevel() { ... }
+    public Vec3 getPosition() { ... }
+    public String getCurrentZone() { ... }
+    public String getCurrentBiome() { ... }
+    public Inventory getInventory() { ... }
+    public Set<String> getPermissions() { ... }
+    public Map<String, Object> getFlags() { ... }
+    
+    // Builder for extensibility
+    public static Builder builder(Player player) {
+        return new Builder(player);
+    }
+    
+    public static class Builder {
+        public Builder withData(String key, Object value) { ... }
+        public PlayerConditionContext build() { ... }
+    }
+}
+```
+
+### CF-004: YAML/JSON Serialization
+
+```yaml
+# Example condition configuration
+conditions:
+  can_enter_dungeon:
+    type: all
+    conditions:
+      - type: has_level
+        min_level: 20
+      - type: has_item
+        item_id: "dungeon_key"
+        count: 1
+      - type: not
+        condition:
+          type: has_flag
+          flag: "dungeon_cooldown"
+
+  shop_discount:
+    type: any
+    conditions:
+      - type: is_in_group
+        group: "vip"
+      - type: has_playtime
+        min_hours: 100
+```
+
+```java
+/**
+ * Condition serialization/deserialization.
+ */
+public class ConditionSerializer {
+    
+    private final Map<String, ConditionFactory<?>> factories;
+    
+    /**
+     * Register a custom condition type.
+     */
+    public <C extends ConditionContext> void register(
+            String type, 
+            ConditionFactory<C> factory) {
+        factories.put(type, factory);
+    }
+    
+    /**
+     * Deserialize condition from config.
+     */
+    public <C extends ConditionContext> Condition<C> deserialize(
+            ConfigurationSection config) {
+        String type = config.getString("type");
+        ConditionFactory<C> factory = getFactory(type);
+        return factory.create(config);
+    }
+    
+    /**
+     * Serialize condition to config.
+     */
+    public void serialize(Condition<?> condition, ConfigurationSection config) {
+        config.set("type", condition.getType());
+        condition.serialize(config);
+    }
+}
+
+@FunctionalInterface
+public interface ConditionFactory<C extends ConditionContext> {
+    Condition<C> create(ConfigurationSection config);
+}
+```
+
+### CF-005: Debug Mode & Evaluation Tracing
+
+```java
+/**
+ * Debug evaluator that traces condition evaluation.
+ */
+public class DebugConditionEvaluator<C extends ConditionContext> {
+    
+    public EvaluationTrace evaluate(Condition<C> condition, C context) {
+        EvaluationTrace trace = new EvaluationTrace(condition.getType());
+        
+        boolean result = evaluateWithTrace(condition, context, trace);
+        trace.setResult(result);
+        
+        return trace;
+    }
+    
+    private boolean evaluateWithTrace(
+            Condition<C> condition, 
+            C context, 
+            EvaluationTrace trace) {
+        
+        long startTime = System.nanoTime();
+        
+        if (condition instanceof CompositeCondition<C> composite) {
+            for (Condition<C> child : composite.getChildren()) {
+                EvaluationTrace childTrace = new EvaluationTrace(child.getType());
+                evaluateWithTrace(child, context, childTrace);
+                trace.addChild(childTrace);
+            }
+        }
+        
+        boolean result = condition.evaluate(context);
+        
+        trace.setDurationNanos(System.nanoTime() - startTime);
+        trace.setResult(result);
+        trace.setDescription(condition.getDescription());
+        
+        return result;
+    }
+}
+
+public class EvaluationTrace {
+    private final String conditionType;
+    private boolean result;
+    private long durationNanos;
+    private String description;
+    private List<EvaluationTrace> children;
+    
+    public String toPrettyString() {
+        // Returns formatted tree:
+        // ✓ all (0.5ms)
+        //   ✓ has_level >= 20 (0.1ms)
+        //   ✓ has_item: dungeon_key x1 (0.2ms)
+        //   ✓ not (0.2ms)
+        //     ✗ has_flag: dungeon_cooldown (0.1ms)
+    }
+}
+```
 
 ---
 
-## 📋 Implementation Checklist
+## API Examples
 
-### Core
+### Basic Usage
 
-- [ ] `Condition<C>` interface with composition
-- [ ] `ConditionContext` interface
-- [ ] `PlayerConditionContext` implementation
+```java
+// Build conditions fluently
+Condition<PlayerConditionContext> canEnter = Conditions.hasLevel(20)
+    .and(Conditions.hasItem("key", 1))
+    .and(Conditions.inZone("dungeon_entrance"));
 
-### Composite
+// Evaluate
+PlayerConditionContext ctx = PlayerConditionContext.builder(player).build();
+if (canEnter.evaluate(ctx)) {
+    openDoor();
+}
+```
 
-- [ ] `AndCondition<C>`
-- [ ] `OrCondition<C>`
-- [ ] `NotCondition<C>`
-- [ ] `AllCondition<C>`
-- [ ] `AnyCondition<C>`
+### Config-Driven Conditions
 
-### Built-in Conditions (20+)
+```java
+// Load from config
+ConditionSerializer serializer = new ConditionSerializer();
+serializer.registerDefaults();
 
-- [ ] Player: HasLevel, HasPermission, HasPlaytime, IsInGroup
-- [ ] Inventory: HasItem, HasItemTag, HasEmptySlots, HasCurrency
-- [ ] Location: InZone, InBiome, NearLocation, InWorld
-- [ ] Time: TimeOfDay, DayOfWeek, DateRange
-- [ ] State: HasFlag, HasVariable, Cooldown
-- [ ] Random: Chance
+Condition<?> condition = serializer.deserialize(config.getSection("entry_requirement"));
 
-### Infrastructure
+// Use in your mod
+if (condition.evaluate(context)) {
+    allowEntry();
+}
+```
 
-- [ ] `ConditionRegistry`
-- [ ] `ConditionParser` (YAML/JSON)
-- [ ] `ConditionEvaluator` with debug mode
+### Custom Condition Types
+
+```java
+// Define custom condition
+public class HasReputationCondition implements Condition<MyModContext> {
+    private final String factionId;
+    private final int minReputation;
+    
+    @Override
+    public boolean evaluate(MyModContext context) {
+        return context.getReputation(factionId) >= minReputation;
+    }
+    
+    @Override
+    public String getType() { return "has_reputation"; }
+    
+    @Override
+    public String getDescription() {
+        return String.format("Reputation with %s >= %d", factionId, minReputation);
+    }
+}
+
+// Register
+serializer.register("has_reputation", config -> new HasReputationCondition(
+    config.getString("faction"),
+    config.getInt("min_reputation")
+));
+```
 
 ---
 
-## 📚 Related Documentation
+## Configuration
 
-- [SF-03 Spec](../../specs/standalone-framework/SF-03-condition-framework.md) - Full specification
+```yaml
+# condition-framework.yml
+condition_framework:
+  debug_mode: false
+  trace_slow_conditions_ms: 10
+  cache_evaluations: true
+  cache_ttl_seconds: 5
+  
+  # Performance limits
+  max_condition_depth: 10
+  max_conditions_per_composite: 50
+  
+  # Script conditions (if enabled)
+  scripting:
+    enabled: false
+    engine: "javascript"
+    max_execution_ms: 100
+```
+
+---
+
+## Performance
+
+| Operation | Target | Notes |
+|-----------|--------|-------|
+| Simple condition eval | < 0.1ms | Single condition |
+| Composite (10 conditions) | < 1ms | AND/OR with 10 children |
+| Deserialization | < 5ms | Per condition tree |
+| Cache hit | < 0.01ms | When caching enabled |
+
+---
+
+## Testing Requirements
+
+### Unit Tests
+- All built-in condition types
+- AND/OR/NOT composition
+- Serialization round-trip
+- Custom condition registration
+- Debug trace output
+
+### Integration Tests
+- Config file loading
+- Cache invalidation
+- Performance benchmarks
+
+---
+
+## Distribution
+
+### Maven/Gradle Dependency
+```gradle
+dependencies {
+    implementation 'com.lordofthetales:condition-framework:1.0.0'
+}
+```
+
+### CurseForge
+- Category: Libraries
+- Game: Hytale
+- Tags: library, api, conditions, logic
+
+---
+
+## Roadmap
+
+| Version | Features |
+|---------|----------|
+| 1.0.0 | Core conditions, serialization, debug mode |
+| 1.1.0 | Caching, performance optimizations |
+| 1.2.0 | Script condition support |
+| 2.0.0 | Async evaluation, reactive conditions |
+
+---
+
+## Related Documents
+
+- [Quest Framework](../07-quest-framework.md) - Uses this library for prerequisites
+- [SM-04: Quest Book Lite](SM-04-quest-book-lite.md) - Uses for quest requirements
+
+## Design
+
+### Component Context
+
+```plantuml
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Component Diagram for SF-03: Condition Framework
+
+Container_Boundary(framework, "SF-03: Condition Framework") {
+    Component(CoreConditionInterface, "Core Condition Interface", "CF-001", "Component for Core Condition Interface")
+    Component(BuiltinConditionTypes, "Built-in Condition Types", "CF-002", "Component for Built-in Condition Types")
+    Component(ConditionContext, "Condition Context", "CF-003", "Component for Condition Context")
+    Component(YAMLJSONSerialization, "YAML/JSON Serialization", "CF-004", "Component for YAML/JSON Serialization")
+    Component(DebugModeEvaluationTracing, "Debug Mode & Evaluation Tracing", "CF-005", "Component for Debug Mode & Evaluation Tracing")
+}
+
+@enduml
+```

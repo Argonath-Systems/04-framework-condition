@@ -1,0 +1,301 @@
+package com.argonathsystems.framework.condition.serialization;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import com.argonathsystems.framework.condition.Condition;
+import com.argonathsystems.framework.condition.ConditionContext;
+import com.argonathsystems.framework.condition.PlayerConditionContext;
+import com.argonathsystems.framework.condition.builtin.ChanceCondition;
+import com.argonathsystems.framework.condition.builtin.HasCurrencyCondition;
+import com.argonathsystems.framework.condition.builtin.HasFlagCondition;
+import com.argonathsystems.framework.condition.builtin.HasItemCondition;
+import com.argonathsystems.framework.condition.builtin.HasLevelCondition;
+import com.argonathsystems.framework.condition.builtin.HasPermissionCondition;
+import com.argonathsystems.framework.condition.builtin.HasPlaytimeCondition;
+import com.argonathsystems.framework.condition.builtin.InBiomeCondition;
+import com.argonathsystems.framework.condition.builtin.InWorldCondition;
+import com.argonathsystems.framework.condition.builtin.InZoneCondition;
+import com.argonathsystems.framework.condition.builtin.NearLocationCondition;
+import com.argonathsystems.framework.condition.composite.AllCondition;
+import com.argonathsystems.framework.condition.composite.AnyCondition;
+import com.argonathsystems.framework.condition.composite.NotCondition;
+
+/**
+ * Serializer for conditions to/from configuration maps.
+ * 
+ * <p>Provides serialization and deserialization of conditions from
+ * Map-based configurations (suitable for YAML, JSON, etc.).
+ * 
+ * <h2>Usage</h2>
+ * <pre>{@code
+ * ConditionSerializer<PlayerConditionContext> serializer = 
+ *     ConditionSerializer.forPlayerContext();
+ * serializer.registerDefaults();
+ * 
+ * Map<String, Object> config = loadFromYaml();
+ * Condition<PlayerConditionContext> condition = serializer.deserialize(config);
+ * }</pre>
+ * 
+ * @param <C> The condition context type
+ * @author argonathsystems Team
+ * @version 1.0.0
+ * @since 1.0.0
+ */
+public class ConditionSerializer<C extends ConditionContext> {
+
+    private final ConditionRegistry<C> registry;
+
+    /**
+     * Create a new condition serializer with an empty registry.
+     */
+    public ConditionSerializer() {
+        this.registry = new ConditionRegistry<>();
+    }
+
+    /**
+     * Create a new condition serializer with an existing registry.
+     * 
+     * @param registry The registry to use
+     */
+    public ConditionSerializer(ConditionRegistry<C> registry) {
+        this.registry = Objects.requireNonNull(registry, "Registry cannot be null");
+    }
+
+    /**
+     * Create a serializer configured for PlayerConditionContext.
+     * 
+     * @return A new serializer with PlayerConditionContext
+     */
+    public static ConditionSerializer<PlayerConditionContext> forPlayerContext() {
+        ConditionSerializer<PlayerConditionContext> serializer = new ConditionSerializer<>();
+        serializer.registerDefaults();
+        return serializer;
+    }
+
+    /**
+     * Get the underlying registry.
+     * 
+     * @return The condition registry
+     */
+    public ConditionRegistry<C> getRegistry() {
+        return registry;
+    }
+
+    /**
+     * Register a custom condition type.
+     * 
+     * @param type The condition type identifier
+     * @param factory The factory for creating conditions
+     * @return this serializer for method chaining
+     */
+    public ConditionSerializer<C> register(String type, ConditionFactory<C> factory) {
+        registry.register(type, factory);
+        return this;
+    }
+
+    /**
+     * Register all default condition types for PlayerConditionContext.
+     * 
+     * <p>This method should only be called on serializers for PlayerConditionContext.
+     * 
+     * @return this serializer for method chaining
+     */
+    @SuppressWarnings("unchecked")
+    public ConditionSerializer<C> registerDefaults() {
+        // Player conditions
+        registry.register("has_level", config -> {
+            int minLevel = getRequiredInt(config, "min_level");
+            return (Condition<C>) new HasLevelCondition(minLevel);
+        });
+
+        registry.register("has_permission", config -> {
+            String permission = getRequiredString(config, "permission");
+            return (Condition<C>) new HasPermissionCondition(permission);
+        });
+
+        registry.register("has_playtime", config -> {
+            long minHours = getRequiredLong(config, "min_hours");
+            return (Condition<C>) new HasPlaytimeCondition(minHours);
+        });
+
+        // Inventory conditions
+        registry.register("has_item", config -> {
+            String itemId = getRequiredString(config, "item_id");
+            int count = getOptionalInt(config, "count", 1);
+            return (Condition<C>) new HasItemCondition(itemId, count);
+        });
+
+        registry.register("has_currency", config -> {
+            String currency = getRequiredString(config, "currency");
+            long amount = getRequiredLong(config, "amount");
+            return (Condition<C>) new HasCurrencyCondition(currency, amount);
+        });
+
+        // Location conditions
+        registry.register("in_zone", config -> {
+            String zoneId = getRequiredString(config, "zone_id");
+            return (Condition<C>) new InZoneCondition(zoneId);
+        });
+
+        registry.register("in_biome", config -> {
+            String biome = getRequiredString(config, "biome");
+            return (Condition<C>) new InBiomeCondition(biome);
+        });
+
+        registry.register("in_world", config -> {
+            String world = getRequiredString(config, "world");
+            return (Condition<C>) new InWorldCondition(world);
+        });
+
+        registry.register("near_location", config -> {
+            double x = getRequiredDouble(config, "x");
+            double y = getRequiredDouble(config, "y");
+            double z = getRequiredDouble(config, "z");
+            double radius = getRequiredDouble(config, "radius");
+            return (Condition<C>) new NearLocationCondition(x, y, z, radius);
+        });
+
+        // State conditions
+        registry.register("has_flag", config -> {
+            String flag = getRequiredString(config, "flag");
+            return (Condition<C>) new HasFlagCondition(flag);
+        });
+
+        // Random conditions
+        registry.register("chance", config -> {
+            double probability = getRequiredDouble(config, "probability");
+            return (Condition<C>) new ChanceCondition<C>(probability);
+        });
+
+        // Composite conditions
+        registry.register("all", config -> {
+            List<Map<String, Object>> conditions = getRequiredList(config, "conditions");
+            List<Condition<C>> parsed = new ArrayList<>();
+            for (Map<String, Object> condConfig : conditions) {
+                parsed.add(deserialize(condConfig));
+            }
+            return new AllCondition<>(parsed);
+        });
+
+        registry.register("any", config -> {
+            List<Map<String, Object>> conditions = getRequiredList(config, "conditions");
+            List<Condition<C>> parsed = new ArrayList<>();
+            for (Map<String, Object> condConfig : conditions) {
+                parsed.add(deserialize(condConfig));
+            }
+            return new AnyCondition<>(parsed);
+        });
+
+        registry.register("not", config -> {
+            Map<String, Object> innerConfig = getRequiredMap(config, "condition");
+            Condition<C> inner = deserialize(innerConfig);
+            return new NotCondition<>(inner);
+        });
+
+        // Utility conditions
+        registry.register("always", config -> ctx -> true);
+        registry.register("never", config -> ctx -> false);
+
+        return this;
+    }
+
+    /**
+     * Deserialize a condition from a configuration map.
+     * 
+     * @param config The configuration map
+     * @return The deserialized condition
+     * @throws ConditionParseException if deserialization fails
+     */
+    public Condition<C> deserialize(Map<String, Object> config) throws ConditionParseException {
+        String type = getRequiredString(config, "type");
+        
+        ConditionFactory<C> factory = registry.getFactory(type)
+            .orElseThrow(() -> ConditionParseException.unknownType(type));
+        
+        return factory.create(config);
+    }
+
+    // ===== Helper Methods =====
+
+    private String getRequiredString(Map<String, Object> config, String key) {
+        Object value = config.get(key);
+        if (value == null) {
+            throw ConditionParseException.missingField(key);
+        }
+        if (!(value instanceof String)) {
+            throw ConditionParseException.invalidType(key, "String", value.getClass().getSimpleName());
+        }
+        return (String) value;
+    }
+
+    private int getRequiredInt(Map<String, Object> config, String key) {
+        Object value = config.get(key);
+        if (value == null) {
+            throw ConditionParseException.missingField(key);
+        }
+        if (value instanceof Number n) {
+            return n.intValue();
+        }
+        throw ConditionParseException.invalidType(key, "Integer", value.getClass().getSimpleName());
+    }
+
+    private int getOptionalInt(Map<String, Object> config, String key, int defaultValue) {
+        Object value = config.get(key);
+        if (value == null) {
+            return defaultValue;
+        }
+        if (value instanceof Number n) {
+            return n.intValue();
+        }
+        throw ConditionParseException.invalidType(key, "Integer", value.getClass().getSimpleName());
+    }
+
+    private long getRequiredLong(Map<String, Object> config, String key) {
+        Object value = config.get(key);
+        if (value == null) {
+            throw ConditionParseException.missingField(key);
+        }
+        if (value instanceof Number n) {
+            return n.longValue();
+        }
+        throw ConditionParseException.invalidType(key, "Long", value.getClass().getSimpleName());
+    }
+
+    private double getRequiredDouble(Map<String, Object> config, String key) {
+        Object value = config.get(key);
+        if (value == null) {
+            throw ConditionParseException.missingField(key);
+        }
+        if (value instanceof Number n) {
+            return n.doubleValue();
+        }
+        throw ConditionParseException.invalidType(key, "Double", value.getClass().getSimpleName());
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> getRequiredList(Map<String, Object> config, String key) {
+        Object value = config.get(key);
+        if (value == null) {
+            throw ConditionParseException.missingField(key);
+        }
+        if (!(value instanceof List)) {
+            throw ConditionParseException.invalidType(key, "List", value.getClass().getSimpleName());
+        }
+        return (List<Map<String, Object>>) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> getRequiredMap(Map<String, Object> config, String key) {
+        Object value = config.get(key);
+        if (value == null) {
+            throw ConditionParseException.missingField(key);
+        }
+        if (!(value instanceof Map)) {
+            throw ConditionParseException.invalidType(key, "Map", value.getClass().getSimpleName());
+        }
+        return (Map<String, Object>) value;
+    }
+}
