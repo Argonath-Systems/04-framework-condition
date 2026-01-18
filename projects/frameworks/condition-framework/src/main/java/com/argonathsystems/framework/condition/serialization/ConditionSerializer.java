@@ -19,6 +19,12 @@ import com.argonathsystems.framework.condition.builtin.InBiomeCondition;
 import com.argonathsystems.framework.condition.builtin.InWorldCondition;
 import com.argonathsystems.framework.condition.builtin.InZoneCondition;
 import com.argonathsystems.framework.condition.builtin.NearLocationCondition;
+import com.argonathsystems.framework.condition.builtin.IsInGroupCondition;
+import com.argonathsystems.framework.condition.builtin.HasItemTagCondition;
+import com.argonathsystems.framework.condition.builtin.HasEmptySlotsCondition;
+import com.argonathsystems.framework.condition.builtin.TimeOfDayCondition;
+import com.argonathsystems.framework.condition.builtin.HasVariableCondition;
+import com.argonathsystems.framework.condition.builtin.CooldownCondition;
 import com.argonathsystems.framework.condition.composite.AllCondition;
 import com.argonathsystems.framework.condition.composite.AnyCondition;
 import com.argonathsystems.framework.condition.composite.NotCondition;
@@ -121,6 +127,11 @@ public class ConditionSerializer<C extends ConditionContext> {
             return (Condition<C>) new HasPlaytimeCondition(minHours);
         });
 
+        registry.register("is_in_group", config -> {
+            String group = getRequiredString(config, "group");
+            return (Condition<C>) new IsInGroupCondition(group);
+        });
+
         // Inventory conditions
         registry.register("has_item", config -> {
             String itemId = getRequiredString(config, "item_id");
@@ -132,6 +143,17 @@ public class ConditionSerializer<C extends ConditionContext> {
             String currency = getRequiredString(config, "currency");
             long amount = getRequiredLong(config, "amount");
             return (Condition<C>) new HasCurrencyCondition(currency, amount);
+        });
+
+        registry.register("has_item_tag", config -> {
+            String tag = getRequiredString(config, "tag");
+            int count = getOptionalInt(config, "count", 1);
+            return (Condition<C>) new HasItemTagCondition(tag, count);
+        });
+
+        registry.register("has_empty_slots", config -> {
+            int count = getRequiredInt(config, "count");
+            return (Condition<C>) new HasEmptySlotsCondition(count);
         });
 
         // Location conditions
@@ -158,10 +180,28 @@ public class ConditionSerializer<C extends ConditionContext> {
             return (Condition<C>) new NearLocationCondition(x, y, z, radius);
         });
 
+        // Time conditions
+        registry.register("in_time_range", config -> {
+            long min = getRequiredLong(config, "min");
+            long max = getRequiredLong(config, "max");
+            return (Condition<C>) new TimeOfDayCondition(min, max);
+        });
+
         // State conditions
         registry.register("has_flag", config -> {
             String flag = getRequiredString(config, "flag");
             return (Condition<C>) new HasFlagCondition(flag);
+        });
+
+        registry.register("has_variable", config -> {
+            String key = getRequiredString(config, "key");
+            Object value = config.get("value");
+            return (Condition<C>) new HasVariableCondition(key, value);
+        });
+
+        registry.register("is_on_cooldown", config -> {
+            String id = getRequiredString(config, "id");
+            return (Condition<C>) new CooldownCondition(id);
         });
 
         // Random conditions

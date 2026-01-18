@@ -40,6 +40,7 @@ public final class PlayerConditionContext implements ConditionContext {
     private final String currentZone;
     private final String currentBiome;
     private final String currentWorld;
+    private final long worldTime;
     private final double posX;
     private final double posY;
     private final double posZ;
@@ -61,6 +62,7 @@ public final class PlayerConditionContext implements ConditionContext {
         this.currentZone = builder.currentZone;
         this.currentBiome = builder.currentBiome;
         this.currentWorld = builder.currentWorld;
+        this.worldTime = builder.worldTime;
         this.posX = builder.posX;
         this.posY = builder.posY;
         this.posZ = builder.posZ;
@@ -148,6 +150,15 @@ public final class PlayerConditionContext implements ConditionContext {
      */
     public String getCurrentWorld() {
         return currentWorld != null ? currentWorld : "";
+    }
+
+    /**
+     * Get the current world time (0-24000).
+     * 
+     * @return World time in ticks
+     */
+    public long getWorldTime() {
+        return worldTime;
     }
 
     /**
@@ -407,6 +418,7 @@ public final class PlayerConditionContext implements ConditionContext {
         private String currentZone;
         private String currentBiome;
         private String currentWorld;
+        private long worldTime;
         private double posX;
         private double posY;
         private double posZ;
@@ -447,6 +459,11 @@ public final class PlayerConditionContext implements ConditionContext {
 
         public Builder withWorld(String world) {
             this.currentWorld = world;
+            return this;
+        }
+
+        public Builder withWorldTime(long worldTime) {
+            this.worldTime = worldTime;
             return this;
         }
 
@@ -524,6 +541,19 @@ public final class PlayerConditionContext implements ConditionContext {
 
         public Builder withEmptySlots(int emptySlots) {
             this.emptySlots = emptySlots;
+            return this;
+        }
+
+        public Builder withCooldowns(Map<String, Duration> cooldowns) {
+            this.cooldowns = cooldowns;
+            return this;
+        }
+
+        public Builder withCooldown(String id, Duration remaining) {
+            if (this.cooldowns == null) {
+                this.cooldowns = new HashMap<>();
+            }
+            this.cooldowns.put(id, remaining);
             return this;
         }
 
