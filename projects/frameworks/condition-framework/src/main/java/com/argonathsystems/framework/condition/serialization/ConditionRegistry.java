@@ -5,6 +5,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.argonathsystems.framework.condition.Condition;
 import com.argonathsystems.framework.condition.ConditionContext;
 
@@ -20,6 +23,8 @@ import com.argonathsystems.framework.condition.ConditionContext;
  */
 public class ConditionRegistry<C extends ConditionContext> {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ConditionRegistry.class);
+
     private final Map<String, ConditionFactory<C>> factories = new HashMap<>();
 
     /**
@@ -32,6 +37,7 @@ public class ConditionRegistry<C extends ConditionContext> {
     public ConditionRegistry<C> register(String type, ConditionFactory<C> factory) {
         Objects.requireNonNull(type, "Type cannot be null");
         Objects.requireNonNull(factory, "Factory cannot be null");
+        LOGGER.info("Registering condition factory for type: {}", type);
         factories.put(type.toLowerCase(), factory);
         return this;
     }
@@ -43,7 +49,13 @@ public class ConditionRegistry<C extends ConditionContext> {
      * @return Optional containing the factory if found
      */
     public Optional<ConditionFactory<C>> getFactory(String type) {
-        return Optional.ofNullable(factories.get(type.toLowerCase()));
+        ConditionFactory<C> factory = factories.get(type.toLowerCase());
+        if (factory != null) {
+            LOGGER.debug("Found condition factory for type: {}", type);
+        } else {
+            LOGGER.warn("Condition factory not found for type: {}", type);
+        }
+        return Optional.ofNullable(factory);
     }
 
     /**
