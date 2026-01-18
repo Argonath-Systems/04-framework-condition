@@ -1,5 +1,6 @@
 package com.argonathsystems.framework.condition;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
@@ -43,8 +44,12 @@ public final class PlayerConditionContext implements ConditionContext {
     private final double posY;
     private final double posZ;
     private final Set<String> permissions;
+    private final Set<String> groups;
     private final Map<String, Object> flags;
     private final Map<String, Integer> items;
+    private final Map<String, Integer> itemTags;
+    private final int emptySlots;
+    private final Map<String, Duration> cooldowns;
     private final Map<String, Long> currencies;
     private final long playtimeHours;
     private final Map<String, Object> additionalData;
@@ -62,11 +67,21 @@ public final class PlayerConditionContext implements ConditionContext {
         this.permissions = builder.permissions != null 
             ? Set.copyOf(builder.permissions) 
             : Set.of();
+        this.groups = builder.groups != null 
+            ? Set.copyOf(builder.groups) 
+            : Set.of();
         this.flags = builder.flags != null 
             ? Map.copyOf(builder.flags) 
             : Map.of();
         this.items = builder.items != null 
             ? Map.copyOf(builder.items) 
+            : Map.of();
+        this.itemTags = builder.itemTags != null 
+            ? Map.copyOf(builder.itemTags) 
+            : Map.of();
+        this.emptySlots = builder.emptySlots;
+        this.cooldowns = builder.cooldowns != null 
+            ? Map.copyOf(builder.cooldowns) 
             : Map.of();
         this.currencies = builder.currencies != null 
             ? Map.copyOf(builder.currencies) 
@@ -182,6 +197,25 @@ public final class PlayerConditionContext implements ConditionContext {
     }
 
     /**
+     * Get the player's groups.
+     * 
+     * @return Unmodifiable set of group names
+     */
+    public Set<String> getGroups() {
+        return groups;
+    }
+
+    /**
+     * Check if player is in a specific group.
+     * 
+     * @param group The group name to check
+     * @return {@code true} if the player is in the group
+     */
+    public boolean isInGroup(String group) {
+        return groups.contains(group);
+    }
+
+    /**
      * Get all player flags.
      * 
      * @return Unmodifiable map of flag name to value
@@ -230,6 +264,67 @@ public final class PlayerConditionContext implements ConditionContext {
      */
     public boolean hasItem(String itemId, int count) {
         return getItemCount(itemId) >= count;
+    }
+
+    /**
+     * Get item count by tag.
+     * 
+     * @param tag The item tag
+     * @return The count of items with this tag
+     */
+    public int getItemTagCount(String tag) {
+        return itemTags.getOrDefault(tag, 0);
+    }
+
+    /**
+     * Check if player has at least N of an item with specific tag.
+     * 
+     * @param tag The item tag
+     * @param count The required count
+     * @return {@code true} if player has enough
+     */
+    public boolean hasItemTag(String tag, int count) {
+        return getItemTagCount(tag) >= count;
+    }
+
+    /**
+     * Get the number of empty inventory slots.
+     * 
+     * @return Empty slot count
+     */
+    public int getEmptySlots() {
+        return emptySlots;
+    }
+
+    /**
+     * Check if player has at least N empty slots.
+     * 
+     * @param count The required count
+     * @return {@code true} if player has enough empty slots
+     */
+    public boolean hasEmptySlots(int count) {
+        return emptySlots >= count;
+    }
+
+    /**
+     * Check if a cooldown is active (remaining time > 0).
+     * 
+     * @param cooldownId The cooldown ID
+     * @return {@code true} if on cooldown
+     */
+    public boolean isOnCooldown(String cooldownId) {
+        Duration remaining = cooldowns.get(cooldownId);
+        return remaining != null && !remaining.isNegative() && !remaining.isZero();
+    }
+
+    /**
+     * Get remaining cooldown duration.
+     * 
+     * @param cooldownId The cooldown ID
+     * @return Duration remaining, or ZERO if not on cooldown
+     */
+    public Duration getCooldownRemaining(String cooldownId) {
+        return cooldowns.getOrDefault(cooldownId, Duration.ZERO);
     }
 
     /**
@@ -316,8 +411,12 @@ public final class PlayerConditionContext implements ConditionContext {
         private double posY;
         private double posZ;
         private Set<String> permissions;
+        private Set<String> groups;
         private Map<String, Object> flags;
         private Map<String, Integer> items;
+        private Map<String, Integer> itemTags;
+        private int emptySlots;
+        private Map<String, Duration> cooldowns;
         private Map<String, Long> currencies;
         private long playtimeHours;
         private Map<String, Object> additionalData;
@@ -371,6 +470,19 @@ public final class PlayerConditionContext implements ConditionContext {
             return this;
         }
 
+        public Builder withGroups(Set<String> groups) {
+            this.groups = groups;
+            return this;
+        }
+
+        public Builder withGroup(String group) {
+            if (this.groups == null) {
+                this.groups = new java.util.HashSet<>();
+            }
+            this.groups.add(group);
+            return this;
+        }
+
         public Builder withFlags(Map<String, Object> flags) {
             this.flags = flags;
             return this;
@@ -394,6 +506,24 @@ public final class PlayerConditionContext implements ConditionContext {
                 this.items = new HashMap<>();
             }
             this.items.put(itemId, count);
+            return this;
+        }
+
+        public Builder withItemTags(Map<String, Integer> itemTags) {
+            this.itemTags = itemTags;
+            return this;
+        }
+
+        public Builder withItemTag(String tag, int count) {
+            if (this.itemTags == null) {
+                this.itemTags = new HashMap<>();
+            }
+            this.itemTags.put(tag, count);
+            return this;
+        }
+
+        public Builder withEmptySlots(int emptySlots) {
+            this.emptySlots = emptySlots;
             return this;
         }
 
