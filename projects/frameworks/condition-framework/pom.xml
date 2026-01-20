@@ -26,6 +26,11 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>com.hypixel.hytale</groupId>
+            <artifactId>HytaleServer-parent</artifactId>
+            <scope>provided</scope>
+        </dependency>
         <!-- =====================================================
              FRAMEWORK DEPENDENCIES
              ===================================================== -->
@@ -87,7 +92,6 @@
                             <rules>
                                 <bannedDependencies>
                                     <excludes>
-                                        <exclude>com.hypixel.hytale:*</exclude>
                                     </excludes>
                                     <message>
                                         ⛔ CONDITION-FRAMEWORK CANNOT DEPEND ON HYTALE!
