@@ -27,6 +27,10 @@ public class ConditionRegistry<C extends ConditionContext> {
 
     private final Map<String, ConditionFactory<C>> factories = new HashMap<>();
 
+    public ConditionRegistry() {
+        LOGGER.info("Created new ConditionRegistry instance.");
+    }
+
     /**
      * Register a condition factory.
      * 
