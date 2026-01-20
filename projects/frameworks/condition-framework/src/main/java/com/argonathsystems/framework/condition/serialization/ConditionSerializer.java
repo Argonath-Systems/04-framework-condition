@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.hypixel.hytale.logger.HytaleLogger;
+
 
 import com.argonathsystems.framework.condition.Condition;
 import com.argonathsystems.framework.condition.ConditionContext;
@@ -55,7 +55,7 @@ import com.argonathsystems.framework.condition.composite.NotCondition;
  */
 public class ConditionSerializer<C extends ConditionContext> {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(ConditionSerializer.class);
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
 
     private final ConditionRegistry<C> registry;
 
@@ -116,7 +116,7 @@ public class ConditionSerializer<C extends ConditionContext> {
      */
     @SuppressWarnings("unchecked")
     public ConditionSerializer<C> registerDefaults() {
-        LOGGER.info("Registering default conditions for PlayerConditionContext");
+        LOGGER.atInfo().log("Registering default conditions for PlayerConditionContext")
         // Player conditions
         registry.register("has_level", config -> {
             int minLevel = getRequiredInt(config, "min_level");
@@ -257,18 +257,18 @@ public class ConditionSerializer<C extends ConditionContext> {
      */
     public Condition<C> deserialize(Map<String, Object> config) throws ConditionParseException {
         String type = getRequiredString(config, "type");
-        LOGGER.trace("Deserializing condition of type: {}", type);
+        LOGGER.atInfo().log("Deserializing condition of type: %s", type)
         
         ConditionFactory<C> factory = registry.getFactory(type)
             .orElseThrow(() -> {
-                LOGGER.error("Unknown condition type: {}", type);
+                LOGGER.atSevere().log("Unknown condition type: %s", type)
                 return ConditionParseException.unknownType(type);
             });
         
         try {
             return factory.create(config);
         } catch (Exception e) {
-            LOGGER.error("Failed to create condition of type: {}", type, e);
+            LOGGER.atSevere().withCause(e).log("Failed to create condition of type: %s", type)
             throw e;
         }
     }

@@ -5,8 +5,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.hypixel.hytale.logger.HytaleLogger;
+
 
 import com.argonathsystems.framework.condition.Condition;
 import com.argonathsystems.framework.condition.ConditionContext;
@@ -23,12 +23,12 @@ import com.argonathsystems.framework.condition.ConditionContext;
  */
 public class ConditionRegistry<C extends ConditionContext> {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(ConditionRegistry.class);
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
 
     private final Map<String, ConditionFactory<C>> factories = new HashMap<>();
 
     public ConditionRegistry() {
-        LOGGER.info("Created new ConditionRegistry instance.");
+        LOGGER.atInfo().log("Created new ConditionRegistry instance.")
     }
 
     /**
@@ -41,7 +41,7 @@ public class ConditionRegistry<C extends ConditionContext> {
     public ConditionRegistry<C> register(String type, ConditionFactory<C> factory) {
         Objects.requireNonNull(type, "Type cannot be null");
         Objects.requireNonNull(factory, "Factory cannot be null");
-        LOGGER.info("Registering condition factory for type: {}", type);
+        LOGGER.atInfo().log("Registering condition factory for type: %s", type)
         factories.put(type.toLowerCase(), factory);
         return this;
     }
@@ -55,9 +55,9 @@ public class ConditionRegistry<C extends ConditionContext> {
     public Optional<ConditionFactory<C>> getFactory(String type) {
         ConditionFactory<C> factory = factories.get(type.toLowerCase());
         if (factory != null) {
-            LOGGER.debug("Found condition factory for type: {}", type);
+            LOGGER.atInfo().log("Found condition factory for type: %s", type)
         } else {
-            LOGGER.warn("Condition factory not found for type: {}", type);
+            LOGGER.atWarning().log("Condition factory not found for type: %s", type)
         }
         return Optional.ofNullable(factory);
     }
