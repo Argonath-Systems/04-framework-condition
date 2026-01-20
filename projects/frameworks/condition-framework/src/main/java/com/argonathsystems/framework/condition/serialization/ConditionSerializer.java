@@ -116,7 +116,7 @@ public class ConditionSerializer<C extends ConditionContext> {
      */
     @SuppressWarnings("unchecked")
     public ConditionSerializer<C> registerDefaults() {
-        LOGGER.atInfo().log("Registering default conditions for PlayerConditionContext")
+        LOGGER.atInfo().log("Registering default conditions for PlayerConditionContext");
         // Player conditions
         registry.register("has_level", config -> {
             int minLevel = getRequiredInt(config, "min_level");
@@ -257,11 +257,11 @@ public class ConditionSerializer<C extends ConditionContext> {
      */
     public Condition<C> deserialize(Map<String, Object> config) throws ConditionParseException {
         String type = getRequiredString(config, "type");
-        LOGGER.atInfo().log("Deserializing condition of type: %s", type)
+        LOGGER.atInfo().log("Deserializing condition of type: %s", type);
         
         ConditionFactory<C> factory = registry.getFactory(type)
             .orElseThrow(() -> {
-                LOGGER.atSevere().log("Unknown condition type: %s", type)
+                LOGGER.atSevere().log("Unknown condition type: %s", type);
                 return ConditionParseException.unknownType(type);
             });
         
