@@ -268,7 +268,7 @@ public class ConditionSerializer<C extends ConditionContext> {
         try {
             return factory.create(config);
         } catch (Exception e) {
-            LOGGER.atSevere().withCause(e).log("Failed to create condition of type: %s", type)
+            LOGGER.atSevere().withCause(e).log("Failed to create condition of type: %s", type);
             throw e;
         }
     }

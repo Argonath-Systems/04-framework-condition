@@ -57,7 +57,7 @@ public class ConditionRegistry<C extends ConditionContext> {
         if (factory != null) {
             LOGGER.atInfo().log("Found condition factory for type: %s", type);
         } else {
-            LOGGER.atWarning().log("Condition factory not found for type: %s", type)
+            LOGGER.atWarning().log("Condition factory not found for type: %s", type);
         }
         return Optional.ofNullable(factory);
     }
