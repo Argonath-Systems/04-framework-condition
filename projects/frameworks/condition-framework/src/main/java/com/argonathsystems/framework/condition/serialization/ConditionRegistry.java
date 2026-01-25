@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.hypixel.hytale.logger.HytaleLogger;
+import java.util.logging.Logger;
 
 
 import com.argonathsystems.framework.condition.Condition;
@@ -23,12 +23,12 @@ import com.argonathsystems.framework.condition.ConditionContext;
  */
 public class ConditionRegistry<C extends ConditionContext> {
 
-    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+    private static final Logger LOGGER = Logger.getLogger(ConditionRegistry.class.getName());
 
     private final Map<String, ConditionFactory<C>> factories = new HashMap<>();
 
     public ConditionRegistry() {
-        LOGGER.atInfo().log("Created new ConditionRegistry instance.");
+        LOGGER.info("Created new ConditionRegistry instance.");
     }
 
     /**
@@ -41,7 +41,7 @@ public class ConditionRegistry<C extends ConditionContext> {
     public ConditionRegistry<C> register(String type, ConditionFactory<C> factory) {
         Objects.requireNonNull(type, "Type cannot be null");
         Objects.requireNonNull(factory, "Factory cannot be null");
-        LOGGER.atInfo().log("Registering condition factory for type: %s", type);
+        LOGGER.info("Registering condition factory for type: " + type);
         factories.put(type.toLowerCase(), factory);
         return this;
     }
@@ -55,9 +55,9 @@ public class ConditionRegistry<C extends ConditionContext> {
     public Optional<ConditionFactory<C>> getFactory(String type) {
         ConditionFactory<C> factory = factories.get(type.toLowerCase());
         if (factory != null) {
-            LOGGER.atInfo().log("Found condition factory for type: %s", type);
+            LOGGER.info("Found condition factory for type: " + type);
         } else {
-            LOGGER.atWarning().log("Condition factory not found for type: %s", type);
+            LOGGER.warning("Condition factory not found for type: " + type);
         }
         return Optional.ofNullable(factory);
     }
