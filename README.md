@@ -12,30 +12,7 @@
 
 ## C4 Component Diagram
 
-```plantuml
-@startuml
-!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
-
-title Component Diagram for Condition Framework
-
-Container(condition_fw, "Condition Framework", "Java Library", "Composable condition evaluation engine")
-
-Container_Boundary(condition_boundary, "Condition Modules") {
-    Component(core, "Condition Engine", "Core", "Evaluation logic")
-    Component(types, "Built-in Conditions", "impl", "Player, Inventory, Location checks")
-    Component(parser, "Serializer", "YAML/JSON", "Config parsing")
-    Component(debug, "Debug Tracer", "Utils", "Evaluation tracing")
-}
-
-System_Ext(accessor, "Accessor API", "Dependency")
-System_Ext(core_lib, "Core Lib", "Dependency")
-System_Ext(mod, "Standalone Mod", "Uses Conditions")
-
-Rel(condition_fw, accessor, "Uses")
-Rel(condition_fw, core_lib, "Uses")
-Rel(mod, condition_fw, "Uses")
-@enduml
-```
+![Component Diagram for Condition Framework](https://argonath-systems.github.io/00-Argonath-Wiki/diagrams/04-framework-condition_plantuml_1.png)
 
 ## Specification
 
@@ -496,22 +473,7 @@ dependencies {
 
 ### Component Context
 
-```plantuml
-@startuml
-!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
-
-title Component Diagram for SF-03: Condition Framework
-
-Container_Boundary(framework, "SF-03: Condition Framework") {
-    Component(CoreConditionInterface, "Core Condition Interface", "CF-001", "Component for Core Condition Interface")
-    Component(BuiltinConditionTypes, "Built-in Condition Types", "CF-002", "Component for Built-in Condition Types")
-    Component(ConditionContext, "Condition Context", "CF-003", "Component for Condition Context")
-    Component(YAMLJSONSerialization, "YAML/JSON Serialization", "CF-004", "Component for YAML/JSON Serialization")
-    Component(DebugModeEvaluationTracing, "Debug Mode & Evaluation Tracing", "CF-005", "Component for Debug Mode & Evaluation Tracing")
-}
-
-@enduml
-```
+![Component Diagram](https://argonath-systems.github.io/00-Argonath-Wiki/diagrams/04-framework-condition_plantuml_2.png)
 
 ---
 
