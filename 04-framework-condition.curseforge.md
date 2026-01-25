@@ -67,7 +67,7 @@ dependencies {
 
 ## 🏷️ Tags
 
-`conditions logic boolean evaluation expressions` `library` `framework` `hytale` `lord-of-the-tales` `argonath-systems`
+`conditions logic boolean evaluation expressions` `library` `framework` `hytale` `argonath` `argonath-systems`
 
 ## 🔗 Dependencies
 
