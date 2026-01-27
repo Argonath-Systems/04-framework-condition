@@ -35,12 +35,12 @@ class PlayerConditionContextTest {
                 .withPosition(100.5, 64.0, 200.5)
                 .withPermission("admin")
                 .withPermission("vip")
-                .withFlag("completed_tutorial", true)
+                .withFlagBool("completed_tutorial", true)
                 .withItem("sword", 1)
                 .withItem("potion", 5)
                 .withCurrency("gold", 1000L)
                 .withPlaytimeHours(100)
-                .withData("customKey", "customValue")
+                .withDataString("customKey", "customValue")
                 .build();
 
             assertThat(context.getPlayerId()).isEqualTo(playerId);
@@ -59,7 +59,7 @@ class PlayerConditionContextTest {
             assertThat(context.getItemCount("potion")).isEqualTo(5);
             assertThat(context.getCurrency("gold")).isEqualTo(1000L);
             assertThat(context.getPlaytimeHours()).isEqualTo(100);
-            assertThat(context.getData("customKey", String.class)).contains("customValue");
+            assertThat(context.getDataString("customKey")).contains("customValue");
         }
 
         @Test
@@ -149,9 +149,9 @@ class PlayerConditionContextTest {
         @DisplayName("hasFlag should check boolean flags")
         void hasFlagShouldCheckBooleanFlags() {
             PlayerConditionContext context = PlayerConditionContext.builder(UUID.randomUUID())
-                .withFlag("completed", true)
-                .withFlag("failed", false)
-                .withFlag("stringFlag", "value")
+                .withFlagBool("completed", true)
+                .withFlagBool("failed", false)
+                .withFlagString("stringFlag", "value")
                 .build();
 
             assertThat(context.hasFlag("completed")).isTrue();
@@ -164,10 +164,10 @@ class PlayerConditionContextTest {
         @DisplayName("getFlag should return optional value")
         void getFlagShouldReturnOptional() {
             PlayerConditionContext context = PlayerConditionContext.builder(UUID.randomUUID())
-                .withFlag("score", 100)
+                .withFlagInt("score", 100)
                 .build();
 
-            assertThat(context.getFlag("score")).contains(100);
+            assertThat(context.getFlagInt("score")).contains(100);
             assertThat(context.getFlag("unknown")).isEmpty();
         }
     }
@@ -208,34 +208,25 @@ class PlayerConditionContextTest {
         @DisplayName("getData should return typed values")
         void getDataShouldReturnTypedValues() {
             PlayerConditionContext context = PlayerConditionContext.builder(UUID.randomUUID())
-                .withData("string", "hello")
-                .withData("number", 42)
-                .withData("list", java.util.List.of(1, 2, 3))
+                .withDataString("string", "hello")
+                .withDataInt("number", 42)
                 .build();
 
-            assertThat(context.getData("string", String.class)).contains("hello");
-            assertThat(context.getData("number", Integer.class)).contains(42);
-            assertThat(context.getData("string", Integer.class)).isEmpty(); // Wrong type
-            assertThat(context.getData("unknown", String.class)).isEmpty();
+            assertThat(context.getDataString("string")).contains("hello");
+            assertThat(context.getDataInt("number")).contains(42);
+            assertThat(context.getDataInt("string")).isEmpty(); // Wrong type
+            assertThat(context.getDataString("unknown")).isEmpty();
         }
 
         @Test
         @DisplayName("hasData should check existence")
         void hasDataShouldCheckExistence() {
             PlayerConditionContext context = PlayerConditionContext.builder(UUID.randomUUID())
-                .withData("key", "value")
+                .withDataString("key", "value")
                 .build();
 
             assertThat(context.hasData("key")).isTrue();
             assertThat(context.hasData("unknown")).isFalse();
-        }
-
-        @Test
-        @DisplayName("getDataOrDefault should return default for missing")
-        void getDataOrDefaultShouldReturnDefault() {
-            PlayerConditionContext context = PlayerConditionContext.builder(UUID.randomUUID()).build();
-
-            assertThat(context.getDataOrDefault("missing", String.class, "default")).isEqualTo("default");
         }
     }
 }

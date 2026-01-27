@@ -31,7 +31,7 @@ class ConditionSerializerTest {
             .withZone("dungeon")
             .withItem("key", 2)
             .withCurrency("gold", 500L)
-            .withFlag("tutorial_complete", true)
+            .withFlagBool("tutorial_complete", true)
             .build();
     }
 

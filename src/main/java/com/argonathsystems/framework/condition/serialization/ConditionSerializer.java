@@ -8,6 +8,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.argonathsystems.framework.accessorapi.data.DataValue;
 import com.argonathsystems.framework.condition.Condition;
 import com.argonathsystems.framework.condition.ConditionContext;
 import com.argonathsystems.framework.condition.PlayerConditionContext;
@@ -202,7 +203,8 @@ public class ConditionSerializer<C extends ConditionContext> {
         registry.register("has_variable", config -> {
             String key = getRequiredString(config, "key");
             Object value = config.get("value");
-            return (Condition<C>) new HasVariableCondition(key, value);
+            DataValue dataValue = convertObjectToDataValue(value);
+            return (Condition<C>) new HasVariableCondition(key, dataValue);
         });
 
         registry.register("is_on_cooldown", config -> {
@@ -352,5 +354,35 @@ public class ConditionSerializer<C extends ConditionContext> {
             throw ConditionParseException.invalidType(key, "Map", value.getClass().getSimpleName());
         }
         return (Map<String, Object>) value;
+    }
+    
+    /**
+     * Converts plain Object from YAML to DataValue.
+     */
+    @SuppressWarnings("unchecked")
+    private DataValue convertObjectToDataValue(Object obj) {
+        if (obj == null) return DataValue.of("");
+        if (obj instanceof String s) return DataValue.of(s);
+        if (obj instanceof Integer i) return DataValue.of(i);
+        if (obj instanceof Long l) return DataValue.of(l);
+        if (obj instanceof Double d) return DataValue.of(d);
+        if (obj instanceof Float f) return DataValue.of(f.doubleValue());
+        if (obj instanceof Boolean b) return DataValue.of(b);
+        if (obj instanceof List<?> list) {
+            List<DataValue> values = list.stream()
+                .map(this::convertObjectToDataValue)
+                .toList();
+            return DataValue.of(values);
+        }
+        if (obj instanceof Map<?, ?> map) {
+            Map<String, DataValue> values = new java.util.HashMap<>();
+            map.forEach((k, v) -> {
+                if (k instanceof String key) {
+                    values.put(key, convertObjectToDataValue(v));
+                }
+            });
+            return DataValue.of(values);
+        }
+        return DataValue.of(obj.toString());
     }
 }

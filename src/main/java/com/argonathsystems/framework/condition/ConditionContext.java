@@ -1,5 +1,6 @@
 package com.argonathsystems.framework.condition;
 
+import com.argonathsystems.framework.accessorapi.data.DataValue;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -58,12 +59,30 @@ public interface ConditionContext {
      * <p>Provides a flexible mechanism for storing and retrieving
      * additional context data without changing the interface.
      * 
-     * @param <T> The expected type of the data
      * @param key The data key
-     * @param type The expected class of the data
-     * @return Optional containing the data if present and of correct type
+     * @return Optional containing the DataValue if present
      */
-    <T> Optional<T> getData(String key, Class<T> type);
+    Optional<DataValue> getData(String key);
+
+    /**
+     * Get data as string.
+     * 
+     * @param key The data key
+     * @return Optional containing the string value if present
+     */
+    default Optional<String> getDataString(String key) {
+        return getData(key).flatMap(DataValue::asString);
+    }
+
+    /**
+     * Get data as integer.
+     * 
+     * @param key The data key
+     * @return Optional containing the integer value if present
+     */
+    default Optional<Integer> getDataInt(String key) {
+        return getData(key).flatMap(DataValue::asInt);
+    }
 
     /**
      * Check if the context has data for the given key.
@@ -72,19 +91,6 @@ public interface ConditionContext {
      * @return {@code true} if data exists for the key
      */
     default boolean hasData(String key) {
-        return getData(key, Object.class).isPresent();
-    }
-
-    /**
-     * Get data with a default value if not present.
-     * 
-     * @param <T> The expected type of the data
-     * @param key The data key
-     * @param type The expected class of the data
-     * @param defaultValue The default value if not present
-     * @return The data value or the default
-     */
-    default <T> T getDataOrDefault(String key, Class<T> type, T defaultValue) {
-        return getData(key, type).orElse(defaultValue);
+        return getData(key).isPresent();
     }
 }

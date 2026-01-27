@@ -2,6 +2,7 @@ package com.argonathsystems.framework.condition.builtin;
 
 import java.util.Objects;
 
+import com.argonathsystems.framework.accessorapi.data.DataValue;
 import com.argonathsystems.framework.condition.Condition;
 import com.argonathsystems.framework.condition.PlayerConditionContext;
 
@@ -15,22 +16,22 @@ import com.argonathsystems.framework.condition.PlayerConditionContext;
 public final class HasVariableCondition implements Condition<PlayerConditionContext> {
 
     private final String key;
-    private final Object expectedValue;
+    private final DataValue expectedValue;
 
     /**
      * Create a new variable check condition.
      * 
      * @param key The variable key
-     * @param expectedValue The expected value (uses equals())
+     * @param expectedValue The expected value
      */
-    public HasVariableCondition(String key, Object expectedValue) {
+    public HasVariableCondition(String key, DataValue expectedValue) {
         this.key = Objects.requireNonNull(key, "Key cannot be null");
         this.expectedValue = expectedValue;
     }
 
     @Override
     public boolean evaluate(PlayerConditionContext context) {
-        return context.getData(key, Object.class)
+        return context.getData(key)
                 .map(val -> Objects.equals(val, expectedValue))
                 .orElse(expectedValue == null);
     }

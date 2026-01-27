@@ -210,7 +210,7 @@ class BuiltinConditionsTest {
             HasFlagCondition condition = new HasFlagCondition("completed");
             
             PlayerConditionContext context = PlayerConditionContext.builder(UUID.randomUUID())
-                .withFlag("completed", true)
+                .withFlagBool("completed", true)
                 .build();
             
             assertThat(condition.evaluate(context)).isTrue();
@@ -222,7 +222,7 @@ class BuiltinConditionsTest {
             HasFlagCondition condition = new HasFlagCondition("completed");
             
             PlayerConditionContext context = PlayerConditionContext.builder(UUID.randomUUID())
-                .withFlag("completed", false)
+                .withFlagBool("completed", false)
                 .build();
             
             assertThat(condition.evaluate(context)).isFalse();

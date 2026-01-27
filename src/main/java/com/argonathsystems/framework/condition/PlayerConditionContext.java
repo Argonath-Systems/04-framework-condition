@@ -1,5 +1,6 @@
 package com.argonathsystems.framework.condition;
 
+import com.argonathsystems.framework.accessorapi.data.DataValue;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
@@ -46,14 +47,14 @@ public final class PlayerConditionContext implements ConditionContext {
     private final double posZ;
     private final Set<String> permissions;
     private final Set<String> groups;
-    private final Map<String, Object> flags;
+    private final Map<String, DataValue> flags;
     private final Map<String, Integer> items;
     private final Map<String, Integer> itemTags;
     private final int emptySlots;
     private final Map<String, Duration> cooldowns;
     private final Map<String, Long> currencies;
     private final long playtimeHours;
-    private final Map<String, Object> additionalData;
+    private final Map<String, DataValue> additionalData;
 
     private PlayerConditionContext(Builder builder) {
         this.playerId = builder.playerId;
@@ -105,13 +106,18 @@ public final class PlayerConditionContext implements ConditionContext {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
-    public <T> Optional<T> getData(String key, Class<T> type) {
-        Object value = additionalData.get(key);
-        if (value != null && type.isInstance(value)) {
-            return Optional.of((T) value);
-        }
-        return Optional.empty();
+    public Optional<DataValue> getData(String key) {
+        return Optional.ofNullable(additionalData.get(key));
+    }
+    
+    @Override
+    public Optional<String> getDataString(String key) {
+        return getData(key).flatMap(DataValue::asString);
+    }
+    
+    @Override
+    public Optional<Integer> getDataInt(String key) {
+        return getData(key).flatMap(DataValue::asInt);
     }
 
     // ===== Player-Specific Accessors =====
@@ -229,9 +235,9 @@ public final class PlayerConditionContext implements ConditionContext {
     /**
      * Get all player flags.
      * 
-     * @return Unmodifiable map of flag name to value
+     * @return Unmodifiable map of flag name to DataValue
      */
-    public Map<String, Object> getFlags() {
+    public Map<String, DataValue> getFlags() {
         return flags;
     }
 
@@ -239,10 +245,24 @@ public final class PlayerConditionContext implements ConditionContext {
      * Get a flag value.
      * 
      * @param flagName The flag name
-     * @return Optional containing the flag value if present
+     * @return Optional containing the flag DataValue if present
      */
-    public Optional<Object> getFlag(String flagName) {
+    public Optional<DataValue> getFlag(String flagName) {
         return Optional.ofNullable(flags.get(flagName));
+    }
+    
+    /**
+     * Get a flag as string.
+     */
+    public Optional<String> getFlagString(String flagName) {
+        return getFlag(flagName).flatMap(DataValue::asString);
+    }
+    
+    /**
+     * Get a flag as integer.
+     */
+    public Optional<Integer> getFlagInt(String flagName) {
+        return getFlag(flagName).flatMap(DataValue::asInt);
     }
 
     /**
@@ -252,8 +272,7 @@ public final class PlayerConditionContext implements ConditionContext {
      * @return {@code true} if the flag exists and is true
      */
     public boolean hasFlag(String flagName) {
-        Object value = flags.get(flagName);
-        return value instanceof Boolean b && b;
+        return getFlag(flagName).flatMap(DataValue::asBool).orElse(false);
     }
 
     /**
@@ -424,14 +443,14 @@ public final class PlayerConditionContext implements ConditionContext {
         private double posZ;
         private Set<String> permissions;
         private Set<String> groups;
-        private Map<String, Object> flags;
+        private Map<String, DataValue> flags;
         private Map<String, Integer> items;
         private Map<String, Integer> itemTags;
         private int emptySlots;
         private Map<String, Duration> cooldowns;
         private Map<String, Long> currencies;
         private long playtimeHours;
-        private Map<String, Object> additionalData;
+        private Map<String, DataValue> additionalData;
 
         private Builder(UUID playerId) {
             this.playerId = Objects.requireNonNull(playerId, "Player ID cannot be null");
@@ -500,17 +519,29 @@ public final class PlayerConditionContext implements ConditionContext {
             return this;
         }
 
-        public Builder withFlags(Map<String, Object> flags) {
+        public Builder withFlags(Map<String, DataValue> flags) {
             this.flags = flags;
             return this;
         }
 
-        public Builder withFlag(String name, Object value) {
+        public Builder withFlag(String name, DataValue value) {
             if (this.flags == null) {
                 this.flags = new HashMap<>();
             }
             this.flags.put(name, value);
             return this;
+        }
+        
+        public Builder withFlagBool(String name, boolean value) {
+            return withFlag(name, DataValue.of(value));
+        }
+        
+        public Builder withFlagString(String name, String value) {
+            return withFlag(name, DataValue.of(value));
+        }
+        
+        public Builder withFlagInt(String name, int value) {
+            return withFlag(name, DataValue.of(value));
         }
 
         public Builder withItems(Map<String, Integer> items) {
@@ -575,12 +606,20 @@ public final class PlayerConditionContext implements ConditionContext {
             return this;
         }
 
-        public Builder withData(String key, Object value) {
+        public Builder withData(String key, DataValue value) {
             if (this.additionalData == null) {
                 this.additionalData = new HashMap<>();
             }
             this.additionalData.put(key, value);
             return this;
+        }
+        
+        public Builder withDataString(String key, String value) {
+            return withData(key, DataValue.of(value));
+        }
+        
+        public Builder withDataInt(String key, int value) {
+            return withData(key, DataValue.of(value));
         }
 
         public PlayerConditionContext build() {

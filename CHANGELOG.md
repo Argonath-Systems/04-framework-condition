@@ -8,8 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Initial project structure
-- Core functionality implementation
 
 ### Changed
 
@@ -20,6 +18,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+## [2.0.0] - 2026-01-27
+
+### Added
+- Type-safe convenience methods: `getDataString()`, `getDataInt()`, `getFlagString()`, `getFlagInt()` returning `Optional<T>`
+- Builder convenience methods: `withFlagBool()`, `withFlagString()`, `withDataString()`, `withDataInt()`
+- YAML conversion helper in `ConditionSerializer` for has_variable condition
+
+### Changed
+- **BREAKING**: `ConditionContext.getData()` now returns `Optional<DataValue>` instead of generic `Optional<T>`
+- **BREAKING**: `PlayerConditionContext.flags` changed from `Map<String, Object>` to `Map<String, DataValue>`
+- **BREAKING**: `PlayerConditionContext.additionalData` changed from `Map<String, Object>` to `Map<String, DataValue>`
+- **BREAKING**: `HasVariableCondition.expectedValue` changed from Object to DataValue
+- Updated all test files to use type-safe builder methods
+
+### Removed
+- **BREAKING**: Generic type parameter from `getData(String key, Class<T> type)` method
+- **BREAKING**: `getDataOrDefault()` method (replaced with `Optional` pattern)
 
 ## [1.0.0] - 2026-01-25
 
