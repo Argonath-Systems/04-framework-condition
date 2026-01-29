@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.1.0] - 2026-01-29
+
+### Added
+- New `XorCondition` composite operator - returns true if exactly one child condition is true
+- Registered `DateRangeCondition` in serializer (type: `date_range`)
+- Registered `DayOfWeekCondition` in serializer (type: `day_of_week`)
+- Helper method `getRequiredStringList()` in `ConditionSerializer`
+
+### Fixed
+- `DateRangeCondition` and `DayOfWeekCondition` were implemented but not registered for deserialization
+- Corrected `IMPLEMENTATION_TRACKING.md` to accurately reflect implemented conditions
+
 ## [2.0.0] - 2026-01-27
 
 ### Added

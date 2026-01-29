@@ -1,9 +1,13 @@
 package com.argonathsystems.framework.condition.serialization;
 
+import java.time.DayOfWeek;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,9 +33,12 @@ import com.argonathsystems.framework.condition.builtin.HasEmptySlotsCondition;
 import com.argonathsystems.framework.condition.builtin.TimeOfDayCondition;
 import com.argonathsystems.framework.condition.builtin.HasVariableCondition;
 import com.argonathsystems.framework.condition.builtin.CooldownCondition;
+import com.argonathsystems.framework.condition.builtin.DateRangeCondition;
+import com.argonathsystems.framework.condition.builtin.DayOfWeekCondition;
 import com.argonathsystems.framework.condition.composite.AllCondition;
 import com.argonathsystems.framework.condition.composite.AnyCondition;
 import com.argonathsystems.framework.condition.composite.NotCondition;
+import com.argonathsystems.framework.condition.composite.XorCondition;
 
 /**
  * Serializer for conditions to/from configuration maps.
@@ -194,6 +201,22 @@ public class ConditionSerializer<C extends ConditionContext> {
             return (Condition<C>) new TimeOfDayCondition(min, max);
         });
 
+        registry.register("date_range", config -> {
+            String start = getRequiredString(config, "start");
+            String end = getRequiredString(config, "end");
+            return (Condition<C>) new DateRangeCondition(
+                Instant.parse(start), 
+                Instant.parse(end));
+        });
+
+        registry.register("day_of_week", config -> {
+            List<String> days = getRequiredStringList(config, "days");
+            Set<DayOfWeek> daySet = days.stream()
+                .map(d -> DayOfWeek.valueOf(d.toUpperCase()))
+                .collect(Collectors.toSet());
+            return (Condition<C>) new DayOfWeekCondition(daySet);
+        });
+
         // State conditions
         registry.register("has_flag", config -> {
             String flag = getRequiredString(config, "flag");
@@ -235,6 +258,15 @@ public class ConditionSerializer<C extends ConditionContext> {
                 parsed.add(deserialize(condConfig));
             }
             return new AnyCondition<>(parsed);
+        });
+
+        registry.register("xor", config -> {
+            List<Map<String, Object>> conditions = getRequiredList(config, "conditions");
+            List<Condition<C>> parsed = new ArrayList<>();
+            for (Map<String, Object> condConfig : conditions) {
+                parsed.add(deserialize(condConfig));
+            }
+            return new XorCondition<>(parsed);
         });
 
         registry.register("not", config -> {
@@ -342,6 +374,18 @@ public class ConditionSerializer<C extends ConditionContext> {
             throw ConditionParseException.invalidType(key, "List", value.getClass().getSimpleName());
         }
         return (List<Map<String, Object>>) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> getRequiredStringList(Map<String, Object> config, String key) {
+        Object value = config.get(key);
+        if (value == null) {
+            throw ConditionParseException.missingField(key);
+        }
+        if (!(value instanceof List)) {
+            throw ConditionParseException.invalidType(key, "List", value.getClass().getSimpleName());
+        }
+        return (List<String>) value;
     }
 
     @SuppressWarnings("unchecked")

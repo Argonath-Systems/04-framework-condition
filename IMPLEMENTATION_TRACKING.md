@@ -1,15 +1,25 @@
-# Framework Condition - Implementation Tracking
+# Implementation Tracking: Condition Framework
 
 > **Module**: `04-framework-condition`  
 > **Status**: ✅ COMPLETE  
-> **Last Updated**: 2026-01-27  
-> **Version**: 1.0.0
+> **Last Updated**: 2026-01-29  
+> **Version**: 2.1.0  
+> **Specification**: SF-ARCHITECTURE-003
+
+---
+
+## Status Legend
+- ✅ Complete
+- 🚧 In Progress
+- ⏳ Pending
+- ❌ Blocked
+- 🔄 Needs Review
 
 ---
 
 ## Overview
 
-The Framework Condition provides a comprehensive condition evaluation system for quests, NPCs, loot tables, and any gameplay logic requiring conditional checks.
+The Condition Framework provides a composable condition evaluation system for quests, NPCs, loot tables, and any gameplay logic requiring conditional checks. It is **platform-agnostic** with zero Hytale imports.
 
 ---
 
@@ -18,10 +28,28 @@ The Framework Condition provides a comprehensive condition evaluation system for
 | Category | Complete | Total | Percentage |
 |----------|----------|-------|------------|
 | Core System | 5 | 5 | 100% |
-| Condition Types | 20 | 20 | 100% |
-| Logical Operators | 4 | 4 | 100% |
-| Unit Tests | 5 | 5 | 100% |
-| **Overall** | **34** | **34** | **100%** |
+| Builtin Conditions | 19 | 19 | 100% |
+| Composite Operators | 6 | 6 | 100% |
+| Serialization | 4 | 4 | 100% |
+| Debug System | 2 | 2 | 100% |
+| **Overall** | **36** | **36** | **100%** |
+
+---
+
+## Features
+
+| Spec ID | Feature | Status | Notes | Last Updated |
+|---------|---------|--------|-------|--------------|
+| CF-001 | Core Condition Interface | ✅ | Fully implemented with composition | 2026-01-25 |
+| CF-001 | Fluent composition (and/or/not) | ✅ | Default methods on interface | 2026-01-25 |
+| CF-001 | Static factories (always/never/all/any) | ✅ | Tested | 2026-01-25 |
+| CF-002 | Built-in condition types (19) | ✅ | All registered in serializer | 2026-01-29 |
+| CF-003 | ConditionContext interface | ✅ | DataValue compliant | 2026-01-27 |
+| CF-003 | PlayerConditionContext implementation | ✅ | Full builder pattern | 2026-01-27 |
+| CF-004 | YAML/JSON Serialization | ✅ | Factory pattern | 2026-01-25 |
+| CF-005 | Debug mode & tracing | ✅ | EvaluationTrace with pretty print | 2026-01-25 |
+| - | Accessor v2.0.0 migration | ✅ | DataValue types used | 2026-01-27 |
+| - | XorCondition composite | ✅ | Added in v2.1.0 | 2026-01-29 |
 
 ---
 
@@ -29,66 +57,97 @@ The Framework Condition provides a comprehensive condition evaluation system for
 
 | Component | Class | Status | Description |
 |-----------|-------|--------|-------------|
-| Condition | `Condition` | ✅ | Base interface |
-| Condition Context | `ConditionContext` | ✅ | Evaluation context |
-| Condition Registry | `ConditionRegistry` | ✅ | Type registration |
-| Condition Factory | `ConditionFactory` | ✅ | Create from config |
-| Condition Evaluator | `ConditionEvaluator` | ✅ | Evaluate condition trees |
+| Condition Interface | `Condition.java` | ✅ | Base functional interface with composition |
+| Context Interface | `ConditionContext.java` | ✅ | DataValue-based getData() |
+| Player Context | `PlayerConditionContext.java` | ✅ | Full implementation with builder |
+| Factory Utils | `Conditions.java` | ✅ | Static factory methods |
+| Package Info | `package-info.java` | ✅ | Package documentation |
 
 ---
 
-## Condition Types Matrix
+## Builtin Conditions (19 total)
 
 ### Player Conditions
 
-| Condition | Class | Status | Description |
-|-----------|-------|--------|-------------|
-| Has Item | `HasItemCondition` | ✅ | Check inventory |
-| Has Level | `HasLevelCondition` | ✅ | Check player level |
-| Has Currency | `HasCurrencyCondition` | ✅ | Check wallet balance |
-| Has Permission | `HasPermissionCondition` | ✅ | Check permission node |
-| Has Quest | `HasQuestCondition` | ✅ | Check quest state |
-| Has Achievement | `HasAchievementCondition` | ✅ | Check achievements |
-| Is Race | `IsRaceCondition` | ✅ | Check character race |
-| Is Faction | `IsFactionCondition` | ✅ | Check faction membership |
+| Condition | Class | Registered Type | Status |
+|-----------|-------|-----------------|--------|
+| Has Level | `HasLevelCondition` | `has_level` | ✅ |
+| Has Permission | `HasPermissionCondition` | `has_permission` | ✅ |
+| Has Playtime | `HasPlaytimeCondition` | `has_playtime` | ✅ |
+| Is In Group | `IsInGroupCondition` | `is_in_group` | ✅ |
 
-### World Conditions
+### Inventory Conditions
 
-| Condition | Class | Status | Description |
-|-----------|-------|--------|-------------|
-| In Zone | `InZoneCondition` | ✅ | Check current zone |
-| In Biome | `InBiomeCondition` | ✅ | Check biome type |
-| Near Location | `NearLocationCondition` | ✅ | Distance check |
-| Time of Day | `TimeOfDayCondition` | ✅ | Dawn/day/dusk/night |
-| Weather | `WeatherCondition` | ✅ | Clear/rain/storm |
-| World | `WorldCondition` | ✅ | Check world name |
+| Condition | Class | Registered Type | Status |
+|-----------|-------|-----------------|--------|
+| Has Item | `HasItemCondition` | `has_item` | ✅ |
+| Has Item Tag | `HasItemTagCondition` | `has_item_tag` | ✅ |
+| Has Empty Slots | `HasEmptySlotsCondition` | `has_empty_slots` | ✅ |
+| Has Currency | `HasCurrencyCondition` | `has_currency` | ✅ |
 
-### Combat Conditions
+### Location Conditions
 
-| Condition | Class | Status | Description |
-|-----------|-------|--------|-------------|
-| Health Percent | `HealthPercentCondition` | ✅ | HP threshold |
-| Has Buff | `HasBuffCondition` | ✅ | Check active buffs |
-| In Combat | `InCombatCondition` | ✅ | Combat state |
-| Cooldown Ready | `CooldownReadyCondition` | ✅ | Ability cooldowns |
+| Condition | Class | Registered Type | Status |
+|-----------|-------|-----------------|--------|
+| In Zone | `InZoneCondition` | `in_zone` | ✅ |
+| In Biome | `InBiomeCondition` | `in_biome` | ✅ |
+| In World | `InWorldCondition` | `in_world` | ✅ |
+| Near Location | `NearLocationCondition` | `near_location` | ✅ |
 
-### Misc Conditions
+### Time Conditions
 
-| Condition | Class | Status | Description |
-|-----------|-------|--------|-------------|
-| Random Chance | `RandomChanceCondition` | ✅ | Probability check |
-| Script | `ScriptCondition` | ✅ | Custom JavaScript |
+| Condition | Class | Registered Type | Status |
+|-----------|-------|-----------------|--------|
+| Time of Day | `TimeOfDayCondition` | `in_time_range` | ✅ |
+| Date Range | `DateRangeCondition` | `date_range` | ✅ |
+| Day of Week | `DayOfWeekCondition` | `day_of_week` | ✅ |
+
+### State Conditions
+
+| Condition | Class | Registered Type | Status |
+|-----------|-------|-----------------|--------|
+| Has Flag | `HasFlagCondition` | `has_flag` | ✅ |
+| Has Variable | `HasVariableCondition` | `has_variable` | ✅ |
+| Cooldown | `CooldownCondition` | `is_on_cooldown` | ✅ |
+
+### Random Conditions
+
+| Condition | Class | Registered Type | Status |
+|-----------|-------|-----------------|--------|
+| Chance | `ChanceCondition` | `chance` | ✅ |
 
 ---
 
-## Logical Operators
+## Composite Conditions (6 total)
 
-| Operator | Class | Status | Description |
-|----------|-------|--------|-------------|
-| AND | `AndCondition` | ✅ | All must be true |
-| OR | `OrCondition` | ✅ | Any must be true |
-| NOT | `NotCondition` | ✅ | Negation |
-| XOR | `XorCondition` | ✅ | Exactly one true |
+| Operator | Class | Registered Type | Status | Description |
+|----------|-------|-----------------|--------|-------------|
+| AND | `AndCondition` | `and` (binary) | ✅ | Both must be true |
+| OR | `OrCondition` | `or` (binary) | ✅ | Either must be true |
+| NOT | `NotCondition` | `not` | ✅ | Negation |
+| ALL | `AllCondition` | `all` | ✅ | All children must be true |
+| ANY | `AnyCondition` | `any` | ✅ | Any child must be true |
+| XOR | `XorCondition` | `xor` | ✅ | Exactly one must be true |
+
+---
+
+## Serialization System
+
+| Component | Class | Status | Description |
+|-----------|-------|--------|-------------|
+| Factory Interface | `ConditionFactory.java` | ✅ | Creates conditions from config maps |
+| Registry | `ConditionRegistry.java` | ✅ | Manages condition type mappings |
+| Serializer | `ConditionSerializer.java` | ✅ | Full de/serialization with defaults |
+| Parse Exception | `ConditionParseException.java` | ✅ | Type-safe error handling |
+
+---
+
+## Debug System
+
+| Component | Class | Status | Description |
+|-----------|-------|--------|-------------|
+| Debug Evaluator | `DebugConditionEvaluator.java` | ✅ | Captures evaluation traces |
+| Evaluation Trace | `EvaluationTrace.java` | ✅ | Tree-structured trace output |
 
 ---
 
@@ -96,93 +155,70 @@ The Framework Condition provides a comprehensive condition evaluation system for
 
 ```
 com.argonathsystems.framework.condition/
-├── Condition.java                   ✅ Complete
-├── ConditionContext.java            ✅ Complete
-├── ConditionRegistry.java           ✅ Complete
-├── ConditionFactory.java            ✅ Complete
-├── ConditionEvaluator.java          ✅ Complete
-├── player/
-│   ├── HasItemCondition.java        ✅ Complete
-│   ├── HasLevelCondition.java       ✅ Complete
-│   ├── HasCurrencyCondition.java    ✅ Complete
-│   ├── HasPermissionCondition.java  ✅ Complete
-│   ├── HasQuestCondition.java       ✅ Complete
-│   ├── HasAchievementCondition.java ✅ Complete
-│   ├── IsRaceCondition.java         ✅ Complete
-│   └── IsFactionCondition.java      ✅ Complete
-├── world/
-│   ├── InZoneCondition.java         ✅ Complete
-│   ├── InBiomeCondition.java        ✅ Complete
-│   ├── NearLocationCondition.java   ✅ Complete
-│   ├── TimeOfDayCondition.java      ✅ Complete
-│   ├── WeatherCondition.java        ✅ Complete
-│   └── WorldCondition.java          ✅ Complete
-├── combat/
-│   ├── HealthPercentCondition.java  ✅ Complete
-│   ├── HasBuffCondition.java        ✅ Complete
-│   ├── InCombatCondition.java       ✅ Complete
-│   └── CooldownReadyCondition.java  ✅ Complete
-├── misc/
-│   ├── RandomChanceCondition.java   ✅ Complete
-│   └── ScriptCondition.java         ✅ Complete
-└── logic/
-    ├── AndCondition.java            ✅ Complete
-    ├── OrCondition.java             ✅ Complete
-    ├── NotCondition.java            ✅ Complete
-    └── XorCondition.java            ✅ Complete
+├── Condition.java                    ✅ Core interface
+├── ConditionContext.java             ✅ Context interface
+├── Conditions.java                   ✅ Factory utilities
+├── PlayerConditionContext.java       ✅ Player context impl
+├── package-info.java                 ✅ Package docs
+├── builtin/
+│   ├── ChanceCondition.java          ✅
+│   ├── CooldownCondition.java        ✅
+│   ├── DateRangeCondition.java       ✅
+│   ├── DayOfWeekCondition.java       ✅
+│   ├── HasCurrencyCondition.java     ✅
+│   ├── HasEmptySlotsCondition.java   ✅
+│   ├── HasFlagCondition.java         ✅
+│   ├── HasItemCondition.java         ✅
+│   ├── HasItemTagCondition.java      ✅
+│   ├── HasLevelCondition.java        ✅
+│   ├── HasPermissionCondition.java   ✅
+│   ├── HasPlaytimeCondition.java     ✅
+│   ├── HasVariableCondition.java     ✅
+│   ├── InBiomeCondition.java         ✅
+│   ├── InWorldCondition.java         ✅
+│   ├── InZoneCondition.java          ✅
+│   ├── IsInGroupCondition.java       ✅
+│   ├── NearLocationCondition.java    ✅
+│   ├── TimeOfDayCondition.java       ✅
+│   └── package-info.java             ✅
+├── composite/
+│   ├── AllCondition.java             ✅
+│   ├── AndCondition.java             ✅
+│   ├── AnyCondition.java             ✅
+│   ├── CompositeCondition.java       ✅ Interface
+│   ├── NotCondition.java             ✅
+│   ├── OrCondition.java              ✅
+│   ├── XorCondition.java             ✅ NEW in v2.1.0
+│   └── package-info.java             ✅
+├── debug/
+│   ├── DebugConditionEvaluator.java  ✅
+│   ├── EvaluationTrace.java          ✅
+│   └── package-info.java             ✅
+└── serialization/
+    ├── ConditionFactory.java         ✅
+    ├── ConditionParseException.java  ✅
+    ├── ConditionRegistry.java        ✅
+    ├── ConditionSerializer.java      ✅
+    └── package-info.java             ✅
 ```
 
 ---
 
-## Source Statistics
+## Pending Issues
 
-| Metric | Value |
-|--------|-------|
-| Source Files | 41 |
-| Test Files | 5 |
-| Lines of Code | ~2,500 |
-| Condition Types | 20 |
+| Issue | Priority | Blocker | Notes |
+|-------|----------|---------|-------|
+| ScriptCondition not implemented | 🟢 LOW | No | Roadmap v1.2.0 |
+| Caching not implemented | 🟢 LOW | No | Roadmap v1.1.0 |
+| Performance limits not implemented | 🟢 LOW | No | Optional feature |
 
 ---
 
-## Usage Examples
+## Change Log
 
-### Simple Condition
-```java
-Condition condition = new HasItemCondition("diamond_sword", 1);
-boolean result = condition.evaluate(playerContext);
-```
-
-### Compound Conditions
-```java
-Condition requirements = new AndCondition(
-    new HasLevelCondition(10, CompareOp.GTE),
-    new HasQuestCondition("intro_quest", QuestState.COMPLETE),
-    new OrCondition(
-        new IsRaceCondition("human"),
-        new IsRaceCondition("elf")
-    )
-);
-```
-
-### From YAML Config
-```yaml
-conditions:
-  - type: and
-    children:
-      - type: has_level
-        level: 10
-        operator: gte
-      - type: in_zone
-        zone: gondor
-      - type: time_of_day
-        time: day
-```
-
-```java
-Condition condition = ConditionFactory.fromConfig(yamlConfig);
-boolean canStart = condition.evaluate(context);
-```
+- **2026-01-29**: v2.1.0 - Added XorCondition, registered DateRangeCondition and DayOfWeekCondition
+- **2026-01-27**: v2.0.0 - Accessor v2.0.0 migration (DataValue types)
+- **2026-01-25**: v1.0.0 - Initial release with 19 builtin conditions
 
 ---
 
@@ -195,13 +231,6 @@ boolean canStart = condition.evaluate(context);
 | Loot Tables | Conditional loot drops |
 | Housing | Placement restrictions |
 | Events | Event triggers |
+| Mounts | Mount availability conditions |
 
 ---
-
-## Changelog
-
-### v1.0.0 (2026-01-27)
-- 20 condition types implemented
-- All logical operators
-- Full test coverage
-- YAML/JSON configuration support
